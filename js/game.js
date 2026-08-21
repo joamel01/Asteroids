@@ -12,6 +12,7 @@ class AsteroidsGame {
     this.highscoreDisplay = document.getElementById('highscore-display');
     this.waveDisplay = document.getElementById('wave-display');
     this.livesIcons = document.getElementById('lives-icons');
+    this.powerupHud = document.getElementById('powerup-hud');
     this.startScreen = document.getElementById('start-screen');
     this.pauseScreen = document.getElementById('pause-screen');
     this.gameoverScreen = document.getElementById('gameover-screen');
@@ -37,15 +38,18 @@ class AsteroidsGame {
     this.ship = new Ship(this.width / 2, this.height / 2);
     this.asteroids = [];
     this.bullets = [];
+    this.powerups = [];
+    this.shockwaves = [];
     this.ufo = null;
     this.particles = [];
     this.floatingTexts = [];
 
     // Timers & Triggers
     this.lastTime = performance.now();
-    this.ufoTimer = 20; // Sekunder till första UFO
+    this.ufoTimer = 20;
     this.waveClearTimer = 0;
     this.respawnTimer = 0;
+    this.rapidFireTimer = 0;
 
     // Hjärtpuls-ljud (Klassisk Asteroids Thump)
     this.heartbeatTimer = 0;
@@ -101,6 +105,7 @@ class AsteroidsGame {
         e.preventDefault();
       }
       if (e.code === 'Space') {
+        this.keys.shoot = true;
         if (this.state === 'PLAYING' && this.canShoot) {
           this.shootBullet();
           this.canShoot = false;
@@ -132,8 +137,13 @@ class AsteroidsGame {
       if (e.code === 'KeyW' || e.code === 'ArrowUp') this.keys.thrust = false;
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.keys.left = false;
       if (e.code === 'KeyD' || e.code === 'ArrowRight') this.keys.right = false;
-      if (e.code === 'Space') this.canShoot = true;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown') this.canHyperspace = true;
+      if (e.code === 'Space') {
+        this.keys.shoot = false;
+        this.canShoot = true;
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown') {
+        this.canHyperspace = true;
+      }
     });
 
     // Touch-knappar
@@ -164,8 +174,12 @@ class AsteroidsGame {
     bindTouch('btn-touch-right', () => this.keys.right = true, () => this.keys.right = false);
     bindTouch('btn-touch-thrust', () => this.keys.thrust = true, () => this.keys.thrust = false);
     bindTouch('btn-touch-fire', () => {
+      this.keys.shoot = true;
       if (this.state === 'PLAYING') this.shootBullet();
-    }, () => {});
+    }, () => {
+      this.keys.shoot = false;
+      this.canShoot = true;
+    });
     bindTouch('btn-touch-hyperspace', () => {
       if (this.state === 'PLAYING' && this.ship.alive) this.triggerHyperspace();
     }, () => {});
@@ -218,12 +232,15 @@ class AsteroidsGame {
     this.nextExtraLifeScore = 10000;
     this.asteroids = [];
     this.bullets = [];
+    this.powerups = [];
+    this.shockwaves = [];
     this.particles = [];
     this.floatingTexts = [];
     this.ufo = null;
     this.ufoTimer = 18;
     this.waveClearTimer = 0;
     this.respawnTimer = 0;
+    this.rapidFireTimer = 0;
 
     this.ship.reset(this.width / 2, this.height / 2);
     this.spawnAsteroidWave();
@@ -243,7 +260,6 @@ class AsteroidsGame {
 
     for (let i = 0; i < count; i++) {
       let x, y, dist;
-      // Se till att asteroider inte spawnar direkt ovanpå spelaren
       do {
         x = Math.random() * this.width;
         y = Math.random() * this.height;
@@ -254,24 +270,72 @@ class AsteroidsGame {
     }
   }
 
+  maybeSpawnPowerUp(x, y, chance = 0.15) {
+    if (Math.random() < chance) {
+      this.powerups.push(new PowerUp(x, y));
+    }
+  }
+
   shootBullet() {
     if (!this.ship.alive) return;
-    // Begränsa antalet aktiva spelarskott på skärmen (max 4, som i originalet)
+
+    const isTriple = this.ship.powerUps.triple > 0;
+    const isRapid = this.ship.powerUps.rapid > 0;
+    const maxBullets = (isTriple || isRapid) ? 14 : 4;
+
     const playerBullets = this.bullets.filter(b => !b.isEnemy);
-    if (playerBullets.length >= 4) return;
+    if (playerBullets.length >= maxBullets) return;
 
     const noseX = this.ship.x + Math.cos(this.ship.angle) * (this.ship.radius + 4);
     const noseY = this.ship.y + Math.sin(this.ship.angle) * (this.ship.radius + 4);
 
-    this.bullets.push(new Bullet(noseX, noseY, this.ship.angle, false));
+    if (isTriple) {
+      // 3 laserskott i spridningsvinkel
+      this.bullets.push(new Bullet(noseX, noseY, this.ship.angle - 0.22, false));
+      this.bullets.push(new Bullet(noseX, noseY, this.ship.angle, false));
+      this.bullets.push(new Bullet(noseX, noseY, this.ship.angle + 0.22, false));
+    } else {
+      this.bullets.push(new Bullet(noseX, noseY, this.ship.angle, false));
+    }
+
     if (window.sounds) window.sounds.laser();
+  }
+
+  triggerSmartBomb() {
+    if (window.sounds) window.sounds.smartBomb();
+    this.shockwaves.push(new Shockwave(this.ship.x, this.ship.y));
+
+    const speedMult = 1 + (this.wave - 1) * 0.12;
+
+    // Förstör eller splittra alla asteroider
+    const newAsteroids = [];
+    for (let a of this.asteroids) {
+      this.addScore(a.points, a.x, a.y);
+      for (let p = 0; p < 15; p++) {
+        this.particles.push(new Particle(a.x, a.y, '#ff3366', 1.0));
+      }
+      const split = a.split(speedMult);
+      newAsteroids.push(...split);
+    }
+    this.asteroids = newAsteroids;
+
+    // Förstör UFO om aktivt
+    if (this.ufo && this.ufo.alive) {
+      this.addScore(this.ufo.points, this.ufo.x, this.ufo.y);
+      for (let p = 0; p < 30; p++) {
+        this.particles.push(new Particle(this.ufo.x, this.ufo.y, '#ff3366', 1.5));
+      }
+      this.ufo.alive = false;
+      this.ufo = null;
+      if (window.sounds) window.sounds.setSaucerSound(false);
+    }
   }
 
   triggerHyperspace() {
     if (window.sounds) window.sounds.hyperspace();
     this.ship.hyperspace(this.width, this.height, this.particles);
 
-    // Liten risk att teleportera in i en asteroid (10% chans för spänning!)
+    // Liten risk att teleportera in i en asteroid
     this.asteroids.forEach(a => {
       if (Math.hypot(a.x - this.ship.x, a.y - this.ship.y) < a.radius + this.ship.radius) {
         this.killShip();
@@ -291,7 +355,7 @@ class AsteroidsGame {
       window.sounds.explosion('ship');
     }
 
-    // Skapa massor av fragment & partiklar
+    // Partiklar
     for (let i = 0; i < 40; i++) {
       this.particles.push(new Particle(this.ship.x, this.ship.y, '#00f3ff', 1.8));
     }
@@ -300,7 +364,7 @@ class AsteroidsGame {
     }
 
     if (this.lives > 0) {
-      this.respawnTimer = 2.0; // 2 sekunder innan respawn
+      this.respawnTimer = 2.0;
     } else {
       this.gameOver();
     }
@@ -358,6 +422,27 @@ class AsteroidsGame {
       icon.className = 'ship-icon';
       this.livesIcons.appendChild(icon);
     }
+
+    // Rendera aktiva power-ups i HUD
+    if (this.powerupHud) {
+      let hudHTML = '';
+      const p = this.ship.powerUps;
+
+      if (p.triple > 0) {
+        hudHTML += `<div class="p-hud-item glow-cyan"><span class="p-badge p-cyan">[3]</span> TRIPLE SHOT <span class="time">${Math.ceil(p.triple)}s</span></div>`;
+      }
+      if (p.rapid > 0) {
+        hudHTML += `<div class="p-hud-item glow-green"><span class="p-badge p-green">[R]</span> RAPID FIRE <span class="time">${Math.ceil(p.rapid)}s</span></div>`;
+      }
+      if (p.shield > 0) {
+        hudHTML += `<div class="p-hud-item" style="color:#b026ff;"><span class="p-badge p-purple">[S]</span> FORCE SHIELD <span class="time">${Math.ceil(p.shield)}s</span></div>`;
+      }
+      if (p.timewarp > 0) {
+        hudHTML += `<div class="p-hud-item glow-yellow"><span class="p-badge p-yellow">[T]</span> TIME WARP <span class="time">${Math.ceil(p.timewarp)}s</span></div>`;
+      }
+
+      this.powerupHud.innerHTML = hudHTML;
+    }
   }
 
   update(dt) {
@@ -365,7 +450,10 @@ class AsteroidsGame {
 
     if (this.state !== 'PLAYING') return;
 
-    // Skeppsstyrning
+    // Time Warp faktor (saktar ner fiender och asteroider)
+    const timeWarpFactor = this.ship.powerUps.timewarp > 0 ? 0.35 : 1.0;
+
+    // Skeppsstyrning & Eld
     if (this.ship.alive) {
       if (this.keys.left) this.ship.rotate(-1);
       else if (this.keys.right) this.ship.rotate(1);
@@ -374,6 +462,15 @@ class AsteroidsGame {
       this.ship.thrust(this.keys.thrust);
       if (window.sounds) window.sounds.setThrust(this.keys.thrust);
       this.ship.update(dt, this.width, this.height, this.particles);
+
+      // Snabbeld (Rapid Fire automatik)
+      if (this.ship.powerUps.rapid > 0 && this.keys.shoot) {
+        this.rapidFireTimer -= dt;
+        if (this.rapidFireTimer <= 0) {
+          this.shootBullet();
+          this.rapidFireTimer = 0.11; // 9 skott per sekund!
+        }
+      }
     } else {
       // Respawn hantering
       if (this.respawnTimer > 0) {
@@ -384,16 +481,24 @@ class AsteroidsGame {
       }
     }
 
-    // Uppdatera asteroider
-    this.asteroids.forEach(a => a.update(dt, this.width, this.height));
+    // Uppdatera asteroider (med ev Time Warp)
+    this.asteroids.forEach(a => a.update(dt * timeWarpFactor, this.width, this.height));
 
     // Uppdatera skott
     this.bullets.forEach(b => b.update(dt, this.width, this.height));
     this.bullets = this.bullets.filter(b => b.life > 0);
 
+    // Uppdatera Power-ups
+    this.powerups.forEach(p => p.update(dt, this.width, this.height));
+    this.powerups = this.powerups.filter(p => p.life > 0);
+
+    // Uppdatera Chockvågor
+    this.shockwaves.forEach(sw => sw.update(dt));
+    this.shockwaves = this.shockwaves.filter(sw => sw.alive);
+
     // Uppdatera UFO
     if (this.ufo) {
-      this.ufo.update(dt, this.width, this.height, this.ship, this.bullets);
+      this.ufo.update(dt * timeWarpFactor, this.width, this.height, this.ship, this.bullets);
       if (!this.ufo.alive) {
         this.ufo = null;
         if (window.sounds) window.sounds.setSaucerSound(false);
@@ -415,6 +520,9 @@ class AsteroidsGame {
 
     this.floatingTexts.forEach(t => t.update(dt));
     this.floatingTexts = this.floatingTexts.filter(t => t.life > 0);
+
+    // Uppdatera HUD timers
+    this.updateHUD();
 
     // Hjärtpuls-ljud som ökar med färre asteroider
     const totalAsteroids = this.asteroids.length;
@@ -450,7 +558,7 @@ class AsteroidsGame {
     // 1. Spelarskott mot Asteroider
     for (let bIdx = this.bullets.length - 1; bIdx >= 0; bIdx--) {
       const b = this.bullets[bIdx];
-      if (b.isEnemy) continue; // Fiendeskott träffar inte asteroider
+      if (b.isEnemy) continue;
 
       for (let aIdx = this.asteroids.length - 1; aIdx >= 0; aIdx--) {
         const a = this.asteroids[aIdx];
@@ -462,6 +570,10 @@ class AsteroidsGame {
 
           this.addScore(a.points, a.x, a.y);
           if (window.sounds) window.sounds.explosion(a.size);
+
+          // Slumpa powerup drop
+          const dropChance = a.size === 'large' ? 0.20 : 0.12;
+          this.maybeSpawnPowerUp(a.x, a.y, dropChance);
 
           // Partiklar
           for (let p = 0; p < 15; p++) {
@@ -485,6 +597,9 @@ class AsteroidsGame {
             window.sounds.explosion('large');
             window.sounds.setSaucerSound(false);
           }
+          // UFO garanterar hög chans för power-up!
+          this.maybeSpawnPowerUp(this.ufo.x, this.ufo.y, 0.75);
+
           for (let p = 0; p < 25; p++) {
             this.particles.push(new Particle(this.ufo.x, this.ufo.y, this.ufo.color, 1.2));
           }
@@ -495,17 +610,59 @@ class AsteroidsGame {
       }
     }
 
-    // 3. Spelare mot Asteroider
+    // 3. Spelare plockar upp Power-ups
+    if (this.ship.alive) {
+      for (let pIdx = this.powerups.length - 1; pIdx >= 0; pIdx--) {
+        const p = this.powerups[pIdx];
+        if (Math.hypot(this.ship.x - p.x, this.ship.y - p.y) < this.ship.radius + p.radius) {
+          // Plocka upp power-up!
+          if (window.sounds) window.sounds.powerUpPickup();
+          this.floatingTexts.push(new FloatingText(p.x, p.y, `+${p.name}!`, p.color));
+
+          if (p.type === 'bomb') {
+            this.triggerSmartBomb();
+          } else {
+            this.ship.powerUps[p.type] = p.duration;
+          }
+
+          // Upplocknings-partiklar
+          for (let i = 0; i < 20; i++) {
+            this.particles.push(new Particle(p.x, p.y, p.color, 1.0));
+          }
+
+          this.powerups.splice(pIdx, 1);
+          this.updateHUD();
+        }
+      }
+    }
+
+    // 4. Spelare mot Asteroider
     if (this.ship.alive && this.ship.invulnerableTimer <= 0) {
-      for (let a of this.asteroids) {
+      for (let aIdx = this.asteroids.length - 1; aIdx >= 0; aIdx--) {
+        const a = this.asteroids[aIdx];
         if (Math.hypot(this.ship.x - a.x, this.ship.y - a.y) < this.ship.radius + a.radius * 0.85) {
-          this.killShip();
+          // Om aktiv kraftsköld: absorbera smällen och förstör asteroiden!
+          if (this.ship.powerUps.shield > 0) {
+            this.ship.powerUps.shield = 0;
+            this.ship.invulnerableTimer = 1.2; // Kort osårbarhet
+            if (window.sounds) window.sounds.shieldHit();
+
+            this.floatingTexts.push(new FloatingText(this.ship.x, this.ship.y - 20, 'SKÖLDEN BRÖTS!', '#b026ff'));
+            const newAsteroids = a.split(speedMult);
+            this.asteroids.splice(aIdx, 1, ...newAsteroids);
+            this.addScore(a.points, a.x, a.y);
+            for (let p = 0; p < 25; p++) {
+              this.particles.push(new Particle(this.ship.x, this.ship.y, '#b026ff', 1.0));
+            }
+          } else {
+            this.killShip();
+          }
           break;
         }
       }
     }
 
-    // 4. Spelare mot Fiendeskott & UFO
+    // 5. Spelare mot Fiendeskott & UFO
     if (this.ship.alive && this.ship.invulnerableTimer <= 0) {
       // Fiendeskott
       for (let bIdx = this.bullets.length - 1; bIdx >= 0; bIdx--) {
@@ -514,7 +671,18 @@ class AsteroidsGame {
 
         if (Math.hypot(this.ship.x - b.x, this.ship.y - b.y) < this.ship.radius + b.radius) {
           this.bullets.splice(bIdx, 1);
-          this.killShip();
+
+          if (this.ship.powerUps.shield > 0) {
+            this.ship.powerUps.shield = 0;
+            this.ship.invulnerableTimer = 1.2;
+            if (window.sounds) window.sounds.shieldHit();
+            this.floatingTexts.push(new FloatingText(this.ship.x, this.ship.y - 20, 'SKÖLDEN BRÖTS!', '#b026ff'));
+            for (let p = 0; p < 20; p++) {
+              this.particles.push(new Particle(this.ship.x, this.ship.y, '#b026ff', 1.0));
+            }
+          } else {
+            this.killShip();
+          }
           break;
         }
       }
@@ -522,7 +690,17 @@ class AsteroidsGame {
       // UFO kollision
       if (this.ufo && this.ufo.alive) {
         if (Math.hypot(this.ship.x - this.ufo.x, this.ship.y - this.ufo.y) < this.ship.radius + this.ufo.radius) {
-          this.killShip();
+          if (this.ship.powerUps.shield > 0) {
+            this.ship.powerUps.shield = 0;
+            this.ship.invulnerableTimer = 1.2;
+            if (window.sounds) window.sounds.shieldHit();
+            this.floatingTexts.push(new FloatingText(this.ship.x, this.ship.y - 20, 'SKÖLDEN BRÖTS!', '#b026ff'));
+            this.ufo.alive = false;
+            this.ufo = null;
+            if (window.sounds) window.sounds.setSaucerSound(false);
+          } else {
+            this.killShip();
+          }
         }
       }
     }
@@ -534,8 +712,14 @@ class AsteroidsGame {
     // Stjärnor
     this.starfield.draw(this.ctx);
 
+    // Chockvågor från bomber
+    this.shockwaves.forEach(sw => sw.draw(this.ctx));
+
     // Partiklar
     this.particles.forEach(p => p.draw(this.ctx));
+
+    // Power-ups i rymden
+    this.powerups.forEach(p => p.draw(this.ctx));
 
     // Asteroider
     this.asteroids.forEach(a => a.draw(this.ctx));

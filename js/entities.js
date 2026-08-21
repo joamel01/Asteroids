@@ -77,6 +77,14 @@ class Ship {
     this.invulnerableTimer = 3.0; // 3 sekunders sköld vid start
     this.shieldPulse = 0;
     this.alive = true;
+
+    // Aktiva Power-ups
+    this.powerUps = {
+      triple: 0,
+      rapid: 0,
+      shield: 0,
+      timewarp: 0
+    };
   }
 
   reset(x, y) {
@@ -88,6 +96,12 @@ class Ship {
     this.thrusting = false;
     this.invulnerableTimer = 3.0;
     this.alive = true;
+    this.powerUps = {
+      triple: 0,
+      rapid: 0,
+      shield: 0,
+      timewarp: 0
+    };
   }
 
   rotate(direction) {
@@ -161,10 +175,17 @@ class Ship {
     // Wrap around screen
     wrapPosition(this, width, height, this.radius);
 
-    // Sköld-timer
+    // Sköld-timer (Spawn-skydd)
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= dt;
       this.shieldPulse += 0.1;
+    }
+
+    // Power-up timers
+    for (const key in this.powerUps) {
+      if (this.powerUps[key] > 0) {
+        this.powerUps[key] = Math.max(0, this.powerUps[key] - dt);
+      }
     }
   }
 
@@ -175,7 +196,7 @@ class Ship {
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
 
-    // Rita sköld om osårbar
+    // Rita Spawn-sköld (Cyan)
     if (this.invulnerableTimer > 0) {
       ctx.save();
       const shieldAlpha = 0.4 + Math.sin(this.shieldPulse * 3) * 0.3;
@@ -189,11 +210,34 @@ class Ship {
       ctx.restore();
     }
 
-    // Neon-glow inställningar
-    ctx.strokeStyle = '#00f3ff';
+    // Rita Power-up Kraftsköld (Lila/Magenta pulserande fält)
+    if (this.powerUps.shield > 0) {
+      ctx.save();
+      const pShieldAlpha = 0.5 + Math.sin(Date.now() * 0.008) * 0.3;
+      ctx.strokeStyle = `rgba(176, 38, 255, ${pShieldAlpha})`;
+      ctx.lineWidth = 2.5;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = '#b026ff';
+      ctx.beginPath();
+      // Rita pulserande hexagon runt skeppet
+      for (let i = 0; i < 6; i++) {
+        const hAngle = (i / 6) * Math.PI * 2 + (Date.now() * 0.002);
+        const hx = Math.cos(hAngle) * (this.radius + 12);
+        const hy = Math.sin(hAngle) * (this.radius + 12);
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Neon-glow inställningar för skeppet
+    const shipColor = this.powerUps.rapid > 0 ? '#39ff14' : (this.powerUps.triple > 0 ? '#00f3ff' : '#e0f8ff');
+    ctx.strokeStyle = shipColor;
     ctx.lineWidth = 2.2;
     ctx.shadowBlur = 8;
-    ctx.shadowColor = '#00f3ff';
+    ctx.shadowColor = shipColor;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -525,6 +569,152 @@ class FloatingText {
     ctx.shadowColor = this.color;
     ctx.textAlign = 'center';
     ctx.fillText(this.text, this.x, this.y);
+    ctx.restore();
+  }
+}
+
+/**
+ * Power-ups som svävar i rymden när asteroider/UFO sprängs
+ */
+class PowerUp {
+  constructor(x, y, type = null) {
+    this.x = x;
+    this.y = y;
+    this.radius = 16;
+    this.life = 12.0; // Despawnar efter 12 sekunder
+    this.maxLife = 12.0;
+    this.angle = 0;
+    this.spin = 0.02;
+
+    // Slumpa typ om ej angiven
+    const types = ['triple', 'rapid', 'shield', 'bomb', 'timewarp'];
+    this.type = type || types[Math.floor(Math.random() * types.length)];
+
+    // Långsam glidning i rymden
+    const moveAngle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 0.8 + 0.3;
+    this.vx = Math.cos(moveAngle) * speed;
+    this.vy = Math.sin(moveAngle) * speed;
+
+    // Typ-inställningar
+    switch (this.type) {
+      case 'triple':
+        this.label = '3';
+        this.name = 'TRIPLE SHOT';
+        this.color = '#00f3ff';
+        this.duration = 12;
+        break;
+      case 'rapid':
+        this.label = 'R';
+        this.name = 'RAPID FIRE';
+        this.color = '#39ff14';
+        this.duration = 10;
+        break;
+      case 'shield':
+        this.label = 'S';
+        this.name = 'FORCE SHIELD';
+        this.color = '#b026ff';
+        this.duration = 15;
+        break;
+      case 'bomb':
+        this.label = 'B';
+        this.name = 'SMART BOMB';
+        this.color = '#ff3366';
+        this.duration = 0; // Direkt detonation
+        break;
+      case 'timewarp':
+        this.label = 'T';
+        this.name = 'TIME WARP';
+        this.color = '#ffe600';
+        this.duration = 8;
+        break;
+    }
+  }
+
+  update(dt, width, height) {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.angle += this.spin;
+    this.life -= dt;
+    wrapPosition(this, width, height, this.radius);
+  }
+
+  draw(ctx) {
+    // Blinka när tiden håller på att gå ut (< 3s)
+    if (this.life < 3.0 && Math.floor(this.life * 6) % 2 === 0) {
+      return;
+    }
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+
+    // Rita roterande glödande diamant / hexagon
+    ctx.strokeStyle = this.color;
+    ctx.lineWidth = 2.2;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = this.color;
+    ctx.fillStyle = 'rgba(10, 15, 30, 0.7)';
+
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const hx = Math.cos(a) * this.radius;
+      const hy = Math.sin(a) * this.radius;
+      if (i === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rita bokstav / ikon (ej roterad text så den alltid är lättläst)
+    ctx.rotate(-this.angle);
+    ctx.font = 'bold 12px "Press Start 2P", monospace';
+    ctx.fillStyle = this.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowBlur = 6;
+    ctx.fillText(this.label, 0, 1);
+
+    ctx.restore();
+  }
+}
+
+/**
+ * Chockvåg vid Smart Bomb detonation
+ */
+class Shockwave {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.radius = 10;
+    this.maxRadius = 750;
+    this.growthSpeed = 950; // Pixlar per sekund
+    this.life = 1.0;
+    this.color = '#ff3366';
+    this.alive = true;
+  }
+
+  update(dt) {
+    this.radius += this.growthSpeed * dt;
+    this.life -= dt * 1.3;
+    if (this.life <= 0 || this.radius >= this.maxRadius) {
+      this.alive = false;
+    }
+  }
+
+  draw(ctx) {
+    if (!this.alive) return;
+    const alpha = Math.max(0, this.life);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 51, 102, ${alpha})`;
+    ctx.lineWidth = 4 * alpha;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = '#ff3366';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 }

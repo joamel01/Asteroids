@@ -194,6 +194,81 @@ html, body {
 }
 
 /* ==========================================================================
+   POWER-UP HUD & BADGES
+   ========================================================================== */
+#powerup-hud {
+  position: absolute;
+  top: 70px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-hud);
+}
+
+.p-hud-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 15, 30, 0.75);
+  border: 1px solid rgba(0, 243, 255, 0.4);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.p-hud-item .time {
+  font-family: var(--font-arcade);
+  font-size: 9px;
+  opacity: 0.9;
+}
+
+.powerup-legend {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+  text-align: center;
+}
+
+.powerup-legend h4 {
+  font-size: 10px;
+  color: var(--neon-yellow);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.p-badge {
+  font-family: var(--font-arcade);
+  font-size: 8px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+
+.p-cyan { color: var(--neon-cyan); border-color: rgba(0, 243, 255, 0.5); text-shadow: 0 0 4px var(--neon-cyan); }
+.p-green { color: var(--neon-green); border-color: rgba(57, 255, 20, 0.5); text-shadow: 0 0 4px var(--neon-green); }
+.p-purple { color: #b026ff; border-color: rgba(176, 38, 255, 0.5); text-shadow: 0 0 4px #b026ff; }
+.p-red { color: var(--neon-red); border-color: rgba(255, 51, 102, 0.5); text-shadow: 0 0 4px var(--neon-red); }
+.p-yellow { color: var(--neon-yellow); border-color: rgba(255, 230, 0, 0.5); text-shadow: 0 0 4px var(--neon-yellow); }
+
+/* ==========================================================================
    GLOW & FONT FÄRGER
    ========================================================================== */
 .glow-green {
