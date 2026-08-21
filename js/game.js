@@ -77,17 +77,35 @@ class AsteroidsGame {
 
   initCanvas() {
     const resize = () => {
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
+      // Använd visualViewport för exakt mobilanpassning utan att knappar/adressfält klipper
+      if (window.visualViewport) {
+        this.width = window.visualViewport.width;
+        this.height = window.visualViewport.height;
+      } else {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+      }
       this.canvas.width = this.width;
       this.canvas.height = this.height;
       if (this.starfield) this.starfield.resize(this.width, this.height);
     };
+
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 100));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', resize);
+    }
     resize();
   }
 
   initEvents() {
+    // Förhindra oavsiktlig scrolling/zooming på mobiler vid swipe
+    document.addEventListener('touchmove', (e) => {
+      if (e.target.closest('#game-container')) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
     // Tangentbord
     window.addEventListener('keydown', (e) => {
       if (window.sounds) window.sounds.ensureContext();
@@ -146,7 +164,7 @@ class AsteroidsGame {
       }
     });
 
-    // Touch-knappar
+    // Touch-knappar med stöd för touchcancel
     const bindTouch = (btnId, onDown, onUp) => {
       const btn = document.getElementById(btnId);
       if (!btn) return;
@@ -156,6 +174,10 @@ class AsteroidsGame {
         onDown();
       }, { passive: false });
       btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        onUp();
+      }, { passive: false });
+      btn.addEventListener('touchcancel', (e) => {
         e.preventDefault();
         onUp();
       }, { passive: false });

@@ -26,7 +26,12 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
+  min-height: -webkit-fill-available;
   overflow: hidden;
+  position: fixed;
+  touch-action: none;
+  overscroll-behavior: none;
   background-color: var(--bg-color);
   font-family: var(--font-arcade);
   color: var(--text-main);
@@ -34,9 +39,16 @@ html, body {
 
 /* Huvudbehållare */
 #game-container {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  height: 100svh;
+  min-height: -webkit-fill-available;
+  overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -94,19 +106,20 @@ html, body {
   top: 0;
   left: 0;
   width: 100%;
-  padding: 16px 24px;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  z-index: 10;
+  z-index: 20;
   pointer-events: none;
   font-family: var(--font-hud);
   letter-spacing: 1px;
+  box-sizing: border-box;
 }
 
 .hud-left, .hud-center, .hud-right {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: center;
 }
 
@@ -139,7 +152,7 @@ html, body {
 
 /* Livikoner (små vektorskepp) */
 .lives-container {
-  min-width: 100px;
+  min-width: 90px;
 }
 
 #lives-icons {
@@ -198,12 +211,12 @@ html, body {
    ========================================================================== */
 #powerup-hud {
   position: absolute;
-  top: 70px;
-  left: 24px;
+  top: max(68px, calc(env(safe-area-inset-top) + 54px));
+  left: max(18px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  z-index: 10;
+  gap: 6px;
+  z-index: 20;
   pointer-events: none;
   font-family: var(--font-hud);
 }
@@ -442,20 +455,23 @@ html, body {
    ========================================================================== */
 #touch-controls {
   position: absolute;
-  bottom: 20px;
+  bottom: 0;
   left: 0;
   width: 100%;
-  padding: 0 20px;
-  display: none; /* Visas via JS om touch upptäcks */
+  padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: none; /* Visas automatiskt på pekskärmar via media queries */
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
-  z-index: 12;
+  z-index: 25;
+  box-sizing: border-box;
 }
 
-.touch-group {
+.touch-cluster {
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   pointer-events: auto;
 }
 
@@ -463,54 +479,174 @@ html, body {
   align-items: center;
 }
 
+.touch-row {
+  display: flex;
+  gap: 8px;
+}
+
+.touch-right {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 .touch-btn {
-  width: 60px;
-  height: 60px;
+  width: clamp(44px, 12vw, 56px);
+  height: clamp(44px, 12vw, 56px);
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.75);
+  background: rgba(15, 23, 42, 0.82);
   border: 2px solid rgba(0, 243, 255, 0.5);
   color: var(--neon-cyan);
-  font-size: 22px;
+  font-size: clamp(16px, 4.5vw, 22px);
   display: flex;
   justify-content: center;
   align-items: center;
-  box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
-  touch-action: manipulation;
-  transition: background 0.1s, transform 0.1s;
+  box-shadow: 0 0 10px rgba(0, 243, 255, 0.25);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(6px);
+  transition: transform 0.08s ease, background-color 0.08s ease;
 }
 
 .touch-btn:active {
-  background: rgba(0, 243, 255, 0.3);
+  background: rgba(0, 243, 255, 0.35);
   transform: scale(0.92);
 }
 
 .thrust-btn {
   border-color: var(--neon-green);
   color: var(--neon-green);
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.25);
+}
+
+.thrust-btn:active {
+  background: rgba(57, 255, 20, 0.35);
 }
 
 .fire-btn {
-  width: 70px;
-  height: 70px;
+  width: clamp(54px, 15vw, 68px);
+  height: clamp(54px, 15vw, 68px);
   border-color: var(--neon-red);
   color: var(--neon-red);
-  font-size: 26px;
+  font-size: clamp(20px, 5.5vw, 28px);
+  box-shadow: 0 0 14px rgba(255, 51, 102, 0.35);
+}
+
+.fire-btn:active {
+  background: rgba(255, 51, 102, 0.35);
 }
 
 .hyper-btn {
+  width: clamp(38px, 9.5vw, 46px);
+  height: clamp(38px, 9.5vw, 46px);
   border-color: var(--neon-yellow);
   color: var(--neon-yellow);
+  font-size: clamp(14px, 4vw, 18px);
+  box-shadow: 0 0 8px rgba(255, 230, 0, 0.25);
 }
 
-/* Responsiv anpassning */
-@media (max-width: 768px) {
-  .hud-item .value { font-size: 18px; }
-  .hud-item .label { font-size: 8px; }
-  .game-title { font-size: 26px; }
-  .menu-box { padding: 24px 20px; }
-  #touch-controls { display: flex; }
+.hyper-btn:active {
+  background: rgba(255, 230, 0, 0.35);
 }
 
-@media (pointer: coarse) {
-  #touch-controls { display: flex; }
+/* ==========================================================================
+   RESPONSIV ANPASSNING FÖR MOBIL & SMÅ SKÄRMAR
+   ========================================================================== */
+@media (max-width: 900px), (pointer: coarse) {
+  #touch-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 640px) {
+  #hud {
+    padding: max(6px, env(safe-area-inset-top)) 10px 4px 10px;
+  }
+  .hud-left, .hud-center, .hud-right {
+    gap: 10px;
+  }
+  .hud-item .value {
+    font-size: 15px;
+  }
+  .hud-item .label {
+    font-size: 8px;
+    margin-bottom: 2px;
+  }
+  .lives-container {
+    min-width: 60px;
+  }
+  .ship-icon {
+    width: 10px;
+    height: 14px;
+  }
+  .icon-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  #powerup-hud {
+    top: max(48px, calc(env(safe-area-inset-top) + 38px));
+    left: 10px;
+    gap: 4px;
+  }
+  .p-hud-item {
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+  .menu-box {
+    padding: 20px 14px;
+    width: 94%;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .game-title {
+    font-size: 22px;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+  .controls-guide {
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  .controls-guide h3 {
+    font-size: 10px;
+    margin-bottom: 8px;
+  }
+  .control-row {
+    font-size: 11px;
+  }
+  .key {
+    font-size: 8px;
+    padding: 2px 4px;
+  }
+  .btn-arcade {
+    padding: 10px 20px;
+    font-size: 11px;
+  }
+  .final-stats {
+    font-size: 14px;
+    margin: 12px 0;
+  }
+}
+
+/* Mycket små skärmar (t.ex. äldre mobiler < 380px) */
+@media (max-width: 380px) {
+  .touch-row {
+    gap: 4px;
+  }
+  .touch-cluster {
+    gap: 4px;
+  }
+  .hud-left, .hud-center, .hud-right {
+    gap: 6px;
+  }
+  .hud-item .value {
+    font-size: 13px;
+  }
 }

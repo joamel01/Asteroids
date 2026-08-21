@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>ASTEROIDS - Retro Arcade</title>
   <!-- Google Fonts: Retro Arcade Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,14 +115,16 @@
 
     <!-- Touchkontroller för mobiler & surfplattor -->
     <div id="touch-controls">
-      <div class="touch-group touch-left">
-        <button id="btn-touch-left" class="touch-btn">◀</button>
-        <button id="btn-touch-right" class="touch-btn">▶</button>
-        <button id="btn-touch-thrust" class="touch-btn thrust-btn">▲</button>
+      <div class="touch-cluster touch-left">
+        <button id="btn-touch-thrust" class="touch-btn thrust-btn" aria-label="Accelerera">▲</button>
+        <div class="touch-row">
+          <button id="btn-touch-left" class="touch-btn" aria-label="Rotera vänster">◀</button>
+          <button id="btn-touch-right" class="touch-btn" aria-label="Rotera höger">▶</button>
+        </div>
       </div>
-      <div class="touch-group touch-right">
-        <button id="btn-touch-hyperspace" class="touch-btn hyper-btn">⚡</button>
-        <button id="btn-touch-fire" class="touch-btn fire-btn">🔥</button>
+      <div class="touch-cluster touch-right">
+        <button id="btn-touch-hyperspace" class="touch-btn hyper-btn" aria-label="Hyperspace">⚡</button>
+        <button id="btn-touch-fire" class="touch-btn fire-btn" aria-label="Skjut">🔥</button>
       </div>
     </div>
 
