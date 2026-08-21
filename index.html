@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ASTEROIDS - Retro Arcade</title>
+  <!-- Google Fonts: Retro Arcade Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Huvudbehållare för spelet -->
+  <div id="game-container">
+    
+    <!-- CRT-filter (kan stängas av i inställningar) -->
+    <div id="crt-overlay" class="crt-enabled"></div>
+    <div id="scanlines" class="scanlines-enabled"></div>
+
+    <!-- Canvas där spelet ritas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD (Heads Up Display) -->
+    <header id="hud">
+      <div class="hud-left">
+        <div class="hud-item">
+          <span class="label">SCORE</span>
+          <span id="score-display" class="value glow-green">00</span>
+        </div>
+        <div class="hud-item lives-container">
+          <span class="label">LIVES</span>
+          <div id="lives-icons"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-item">
+          <span class="label">HIGH SCORE</span>
+          <span id="highscore-display" class="value glow-yellow">00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-item">
+          <span class="label">WAVE</span>
+          <span id="wave-display" class="value glow-cyan">1</span>
+        </div>
+        <div class="hud-controls-top">
+          <button id="btn-sound" class="icon-btn" title="Ljud av/på" aria-label="Ljud av eller på">🔊</button>
+          <button id="btn-crt" class="icon-btn active" title="CRT Retro-effekt" aria-label="CRT-effekt">📺</button>
+          <button id="btn-pause" class="icon-btn" title="Pausa (P)" aria-label="Pausa">⏸</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Menyskärmar / Overlays -->
+
+    <!-- Startskärm -->
+    <div id="start-screen" class="overlay active">
+      <div class="menu-box">
+        <h1 class="game-title">ASTEROIDS</h1>
+        <p class="subtitle">RETRO VECTOR EDITION</p>
+        
+        <div class="controls-guide">
+          <h3>KONTROLLER</h3>
+          <div class="control-grid">
+            <div class="control-row"><span class="key">W / ⬆</span> <span>Motor / Accelerera</span></div>
+            <div class="control-row"><span class="key">A / D / ⬅ ➡</span> <span>Rotera skepp</span></div>
+            <div class="control-row"><span class="key">SPACE</span> <span>Skjut laser</span></div>
+            <div class="control-row"><span class="key">SHIFT / ⬇</span> <span>Hyperspace (Teleport)</span></div>
+            <div class="control-row"><span class="key">P</span> <span>Pausa</span></div>
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn-arcade">STARTA SPEL</button>
+        <p class="touch-hint">📱 På mobil: Använd knapparna på skärmen</p>
+      </div>
+    </div>
+
+    <!-- Pausskärm -->
+    <div id="pause-screen" class="overlay">
+      <div class="menu-box">
+        <h2>PAUSAT</h2>
+        <p>Tryck [P] eller knappen nedan för att fortsätta</p>
+        <button id="btn-resume" class="btn-arcade">FORTSÄTT</button>
+      </div>
+    </div>
+
+    <!-- Game Over Skärm -->
+    <div id="gameover-screen" class="overlay">
+      <div class="menu-box">
+        <h2 class="glow-red">GAME OVER</h2>
+        <div class="final-stats">
+          <p>SLUTPOÄNG: <span id="final-score" class="value glow-green">0</span></p>
+          <p id="new-highscore-msg" class="glow-yellow hidden">🏆 NYTT HÖGSTA REKORD! 🏆</p>
+          <p>NÅDDE VÅG: <span id="final-wave" class="value glow-cyan">1</span></p>
+        </div>
+        <button id="btn-restart" class="btn-arcade">SPELA IGEN</button>
+      </div>
+    </div>
+
+    <!-- Touchkontroller för mobiler & surfplattor -->
+    <div id="touch-controls">
+      <div class="touch-group touch-left">
+        <button id="btn-touch-left" class="touch-btn">◀</button>
+        <button id="btn-touch-right" class="touch-btn">▶</button>
+        <button id="btn-touch-thrust" class="touch-btn thrust-btn">▲</button>
+      </div>
+      <div class="touch-group touch-right">
+        <button id="btn-touch-hyperspace" class="touch-btn hyper-btn">⚡</button>
+        <button id="btn-touch-fire" class="touch-btn fire-btn">🔥</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Skript -->
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

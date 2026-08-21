@@ -1,0 +1,441 @@
+/* ==========================================================================
+   ASTEROIDS - RETRO ARCADE STYLES
+   ========================================================================== */
+
+:root {
+  --bg-color: #050508;
+  --text-main: #ffffff;
+  --neon-green: #39ff14;
+  --neon-cyan: #00f3ff;
+  --neon-yellow: #ffe600;
+  --neon-red: #ff3366;
+  --neon-magenta: #ff007f;
+  --neon-white: #e0f8ff;
+  --font-arcade: 'Press Start 2P', monospace;
+  --font-hud: 'Share Tech Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  font-family: var(--font-arcade);
+  color: var(--text-main);
+}
+
+/* Huvudbehållare */
+#game-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle at center, #0f101f 0%, #05050a 100%);
+}
+
+/* Canvas */
+#gameCanvas {
+  display: block;
+  background-color: transparent;
+  width: 100%;
+  height: 100%;
+}
+
+/* CRT & Scanlines effekter */
+#crt-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+  transition: opacity 0.3s ease;
+}
+
+#crt-overlay.crt-enabled {
+  background: radial-gradient(ellipse at center, rgba(18, 16, 16, 0) 60%, rgba(0, 0, 0, 0.6) 100%);
+  box-shadow: inset 0 0 100px rgba(0, 243, 255, 0.08);
+}
+
+#scanlines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 16;
+}
+
+#scanlines.scanlines-enabled {
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.35) 50%
+  );
+  background-size: 100% 4px;
+}
+
+/* ==========================================================================
+   HUD (Heads Up Display)
+   ========================================================================== */
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--font-hud);
+  letter-spacing: 1px;
+}
+
+.hud-left, .hud-center, .hud-right {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hud-center .hud-item {
+  align-items: center;
+}
+
+.hud-right {
+  align-items: center;
+}
+
+.hud-item .label {
+  font-size: 12px;
+  color: #8892b0;
+  font-family: var(--font-arcade);
+  font-size: 10px;
+  margin-bottom: 4px;
+}
+
+.hud-item .value {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+/* Livikoner (små vektorskepp) */
+.lives-container {
+  min-width: 100px;
+}
+
+#lives-icons {
+  display: flex;
+  gap: 8px;
+  height: 24px;
+  align-items: center;
+}
+
+.ship-icon {
+  width: 14px;
+  height: 18px;
+  display: inline-block;
+  background: transparent;
+  border-left: 2px solid var(--neon-cyan);
+  border-right: 2px solid var(--neon-cyan);
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid var(--neon-cyan);
+  clip-path: polygon(50% 0%, 0% 100%, 50% 75%, 100% 100%);
+  background-color: var(--neon-cyan);
+  filter: drop-shadow(0 0 4px var(--neon-cyan));
+}
+
+/* Knappar i HUD */
+.hud-controls-top {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  background: rgba(10, 15, 30, 0.7);
+  border: 1px solid rgba(0, 243, 255, 0.4);
+  color: var(--text-main);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.icon-btn:hover {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+  transform: scale(1.05);
+}
+
+.icon-btn.active {
+  border-color: var(--neon-green);
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.4);
+}
+
+/* ==========================================================================
+   GLOW & FONT FÄRGER
+   ========================================================================== */
+.glow-green {
+  color: var(--neon-green);
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.7);
+}
+
+.glow-cyan {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.7);
+}
+
+.glow-yellow {
+  color: var(--neon-yellow);
+  text-shadow: 0 0 8px rgba(255, 230, 0, 0.7);
+}
+
+.glow-red {
+  color: var(--neon-red);
+  text-shadow: 0 0 12px rgba(255, 51, 102, 0.8);
+}
+
+/* ==========================================================================
+   MENYSKÄRMAR (OVERLAYS)
+   ========================================================================== */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background: rgba(5, 5, 10, 0.85);
+  backdrop-filter: blur(6px);
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.overlay.active {
+  display: flex;
+  opacity: 1;
+}
+
+.menu-box {
+  background: rgba(13, 17, 28, 0.9);
+  border: 2px solid rgba(0, 243, 255, 0.5);
+  border-radius: 12px;
+  padding: 36px 44px;
+  max-width: 540px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 0 30px rgba(0, 243, 255, 0.25), inset 0 0 15px rgba(0, 243, 255, 0.1);
+  animation: floatBox 4s ease-in-out infinite alternate;
+}
+
+@keyframes floatBox {
+  0% { transform: translateY(0px); }
+  100% { transform: translateY(-6px); }
+}
+
+.game-title {
+  font-size: 38px;
+  color: var(--neon-white);
+  letter-spacing: 6px;
+  text-shadow: 0 0 15px var(--neon-cyan), 0 0 30px var(--neon-cyan);
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-family: var(--font-hud);
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--neon-cyan);
+  margin-bottom: 28px;
+}
+
+/* Kontrollguide */
+.controls-guide {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.controls-guide h3 {
+  font-size: 12px;
+  color: var(--neon-yellow);
+  margin-bottom: 12px;
+  text-align: center;
+  letter-spacing: 2px;
+}
+
+.control-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.control-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-hud);
+  font-size: 15px;
+  color: #cfd3dc;
+}
+
+.key {
+  font-family: var(--font-arcade);
+  font-size: 10px;
+  background: #1f2438;
+  color: var(--neon-green);
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(57, 255, 20, 0.4);
+}
+
+.touch-hint {
+  font-family: var(--font-hud);
+  font-size: 13px;
+  color: #7d8590;
+  margin-top: 14px;
+}
+
+/* Arkad-knappar */
+.btn-arcade {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-family: var(--font-arcade);
+  font-size: 14px;
+  padding: 14px 28px;
+  border: 2px solid var(--neon-green);
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+  transition: all 0.2s ease;
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+
+.btn-arcade:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.8);
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+}
+
+.btn-arcade:active {
+  transform: scale(0.98);
+}
+
+.final-stats {
+  font-family: var(--font-hud);
+  font-size: 18px;
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   TOUCH-KONTROLLER (MOBIL)
+   ========================================================================== */
+#touch-controls {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  width: 100%;
+  padding: 0 20px;
+  display: none; /* Visas via JS om touch upptäcks */
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.touch-group {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.touch-left {
+  align-items: center;
+}
+
+.touch-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.75);
+  border: 2px solid rgba(0, 243, 255, 0.5);
+  color: var(--neon-cyan);
+  font-size: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+  touch-action: manipulation;
+  transition: background 0.1s, transform 0.1s;
+}
+
+.touch-btn:active {
+  background: rgba(0, 243, 255, 0.3);
+  transform: scale(0.92);
+}
+
+.thrust-btn {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+}
+
+.fire-btn {
+  width: 70px;
+  height: 70px;
+  border-color: var(--neon-red);
+  color: var(--neon-red);
+  font-size: 26px;
+}
+
+.hyper-btn {
+  border-color: var(--neon-yellow);
+  color: var(--neon-yellow);
+}
+
+/* Responsiv anpassning */
+@media (max-width: 768px) {
+  .hud-item .value { font-size: 18px; }
+  .hud-item .label { font-size: 8px; }
+  .game-title { font-size: 26px; }
+  .menu-box { padding: 24px 20px; }
+  #touch-controls { display: flex; }
+}
+
+@media (pointer: coarse) {
+  #touch-controls { display: flex; }
+}
