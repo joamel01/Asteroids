@@ -20,15 +20,15 @@ En modern och autentisk webbklon av det legendariska arkadspelet **Asteroids** (
 
 ## 🕹️ Kontroller
 
-| Tangent / Knapp | Funktion |
-| :--- | :--- |
-| **W** / **Uppåtpil (⬆)** | Accelerera / Motor |
-| **A / D** / **Vänster / Högerpil (⬅ ➡)** | Rotera skepp |
-| **Mellanslag (Space)** | Skjut laser |
-| **Shift** / **Nedåtpil (⬇)** | Hyperspace (Teleportera) |
-| **P** eller **Esc** | Pausa spelet |
-| **M** | Slå på/av ljud |
-| **C** | Slå på/av CRT-scanlines |
+| Handling | Tangentbord | USB-Handkontroll / Gamepad | Mobil / Touch |
+| :--- | :--- | :--- | :--- |
+| **Rotera Skepp** | **A / D** eller **⬅ ➡** | Styrkors **◀ ▶** eller Vänster Analogspak | Styrknappar **◀ ▶** |
+| **Motor / Accelerera** | **W** eller **Uppåtpil (⬆)** | Styrkors **▲**, Analogspak **▲** eller **RT / R2** | Gasknapp **▲** |
+| **Skjut Laser** | **Mellanslag (Space)** | **A-knapp**, **B-knapp**, **X-knapp** eller **R1** | Skjutknapp **⚡** |
+| **Hyperspace** | **Shift** eller **Nedåtpil (⬇)** | **Y-knapp**, **L1 / L2** eller Styrkors **▼** | Nödknapp **🌀** |
+| **Pausa / Starta** | **P** eller **Esc** | **Start / Menu-knapp** | Pausknapp **⏸** |
+| **Ljud av/på** | **M** | **Select / Back-knapp** | Ljudknapp **🔊** |
+| **CRT Scanlines** | **C** | - | CRT-knapp **📺** |
 
 ---
 

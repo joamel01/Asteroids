@@ -759,10 +759,75 @@ class AsteroidsGame {
     this.floatingTexts.forEach(t => t.draw(this.ctx));
   }
 
+  pollGamepad() {
+    if (!navigator.getGamepads) return;
+    const gamepads = navigator.getGamepads();
+    if (!gamepads) return;
+
+    for (let i = 0; i < gamepads.length; i++) {
+      const gp = gamepads[i];
+      if (!gp || !gp.connected) continue;
+
+      if (window.sounds) window.sounds.ensureContext();
+
+      const isPressed = (btnIndex) => {
+        if (!gp.buttons || !gp.buttons[btnIndex]) return false;
+        const b = gp.buttons[btnIndex];
+        return typeof b === 'object' ? b.pressed : b > 0.5;
+      };
+
+      // Styrning: D-Pad eller Vänster Analogspak
+      const dpadLeft = isPressed(14) || (gp.axes && gp.axes[0] < -0.35);
+      const dpadRight = isPressed(15) || (gp.axes && gp.axes[0] > 0.35);
+      const dpadUp = isPressed(12) || (gp.axes && gp.axes[1] < -0.35) || isPressed(7); // DPad Upp, Spak Upp, RT
+      const btnHyperspace = isPressed(13) || (gp.axes && gp.axes[1] > 0.35) || isPressed(3) || isPressed(4) || isPressed(6); // Hyperspace (Y, L1, L2, Ned)
+
+      // Skjut: A (0), B (1), X (2), R1 (5)
+      const btnShoot = isPressed(0) || isPressed(1) || isPressed(2) || isPressed(5);
+
+      // Startknapp (Starta spel / Pausa)
+      const btnStart = isPressed(9) || isPressed(8);
+      if (btnStart && !this.lastStartPressed) {
+        if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+          this.togglePause();
+        } else if (this.state === 'START' || this.state === 'GAMEOVER') {
+          this.startGame();
+        }
+      }
+      this.lastStartPressed = btnStart;
+
+      if (btnShoot && (this.state === 'START' || this.state === 'GAMEOVER')) {
+        this.startGame();
+      }
+
+      // Applicera på skeppets rörelser
+      if (dpadLeft) this.keys.left = true;
+      if (dpadRight) this.keys.right = true;
+      if (dpadUp) this.keys.thrust = true;
+
+      if (btnShoot) {
+        this.keys.shoot = true;
+        if (this.state === 'PLAYING' && this.canShoot) {
+          this.shootBullet();
+          this.canShoot = false;
+        }
+      }
+
+      if (btnHyperspace) {
+        if (this.state === 'PLAYING' && this.canHyperspace && this.ship.alive) {
+          this.triggerHyperspace();
+          this.canHyperspace = false;
+        }
+      }
+      break;
+    }
+  }
+
   gameLoop(timestamp) {
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
     this.lastTime = timestamp;
 
+    this.pollGamepad();
     this.update(dt);
     this.draw();
 
