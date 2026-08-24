@@ -759,9 +759,13 @@ class AsteroidsGame {
       if (!gp || !gp.connected) continue;
 
       const isPressed = (btnIndex) => {
-        if (!gp.buttons || !gp.buttons[btnIndex]) return false;
+        if (!gp.buttons || btnIndex >= gp.buttons.length) return false;
         const b = gp.buttons[btnIndex];
-        return typeof b === 'object' ? b.pressed : b > 0.5;
+        if (!b) return false;
+        if (typeof b === 'object') {
+          return b.pressed === true || (typeof b.value === 'number' && b.value > 0.5);
+        }
+        return b > 0.5;
       };
 
       for (let b = 0; b < gp.buttons.length; b++) {
@@ -771,16 +775,14 @@ class AsteroidsGame {
         }
       }
 
-      // Styrning: D-Pad och Analogspak (stöd för XInput och DirectInput)
-      const ax0 = gp.axes && gp.axes[0] !== undefined ? gp.axes[0] : 0;
-      const ax1 = gp.axes && gp.axes[1] !== undefined ? gp.axes[1] : 0;
-      const ax4 = gp.axes && gp.axes[4] !== undefined ? gp.axes[4] : 0;
-      const ax5 = gp.axes && gp.axes[5] !== undefined ? gp.axes[5] : 0;
+      // Endast primära axlar 0 (X) och 1 (Y) med dödzon 0.4 för att förhindra spinn från triggers (LT/RT)
+      const ax0 = (gp.axes && gp.axes.length > 0) ? gp.axes[0] : 0;
+      const ax1 = (gp.axes && gp.axes.length > 1) ? gp.axes[1] : 0;
 
-      const dpadLeft = isPressed(14) || ax0 < -0.3 || ax4 < -0.3;
-      const dpadRight = isPressed(15) || ax0 > 0.3 || ax4 > 0.3;
-      const dpadThrust = isPressed(12) || ax1 < -0.3 || ax5 < -0.3 || isPressed(7); // DPad Upp, Spak Upp, RT
-      const dpadHyperspace = isPressed(13) || ax1 > 0.3 || ax5 > 0.3 || isPressed(3) || isPressed(4) || isPressed(6); // Hyperspace (Y, L1, L2, Ned)
+      const dpadLeft = isPressed(14) || ax0 < -0.4;
+      const dpadRight = isPressed(15) || ax0 > 0.4;
+      const dpadThrust = isPressed(12) || ax1 < -0.4 || isPressed(7); // DPad Upp, Spak Upp, RT
+      const dpadHyperspace = isPressed(13) || ax1 > 0.4 || isPressed(3) || isPressed(4) || isPressed(6); // Hyperspace (Y, L1, LT, DPad Ned)
 
       // Skjut: A (0), B (1), X (2), R1 (5)
       const btnShoot = isPressed(0) || isPressed(1) || isPressed(2) || isPressed(5);
@@ -795,6 +797,7 @@ class AsteroidsGame {
       if (dpadThrust) this.gpKeys.thrust = true;
       if (btnShoot) this.gpKeys.shoot = true;
       if (dpadHyperspace) this.gpKeys.hyperspace = true;
+      break;
     }
 
     if (btnStartPressed && !this.lastStartPressed) {
