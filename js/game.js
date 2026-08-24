@@ -56,16 +56,16 @@ class AsteroidsGame {
     this.heartbeatInterval = 1.2;
     this.heartbeatBeatLow = true;
 
-    // Kontroller och Input-state
-    this.keys = {
-      left: false,
-      right: false,
-      thrust: false,
-      shoot: false,
-      hyperspace: false
-    };
-    this.canShoot = true;
-    this.canHyperspace = true;
+    // Kontroller och Input-state (Kombinerar Tangentbord, Touch & Gamepad)
+    this.kbKeys = { left: false, right: false, thrust: false, shoot: false, hyperspace: false };
+    this.touchKeys = { left: false, right: false, thrust: false, shoot: false, hyperspace: false };
+    this.gpKeys = { left: false, right: false, thrust: false, shoot: false, hyperspace: false };
+    this.keys = { left: false, right: false, thrust: false, shoot: false, hyperspace: false };
+
+    this.prevShoot = false;
+    this.prevHyperspace = false;
+    this.lastStartPressed = false;
+    this.lastAnyPressed = false;
 
     this.initCanvas();
     this.initEvents();
@@ -111,30 +111,23 @@ class AsteroidsGame {
       if (window.sounds) window.sounds.ensureContext();
 
       if (e.code === 'KeyW' || e.code === 'ArrowUp') {
-        this.keys.thrust = true;
+        this.kbKeys.thrust = true;
         e.preventDefault();
       }
       if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
-        this.keys.left = true;
+        this.kbKeys.left = true;
         e.preventDefault();
       }
       if (e.code === 'KeyD' || e.code === 'ArrowRight') {
-        this.keys.right = true;
+        this.kbKeys.right = true;
         e.preventDefault();
       }
       if (e.code === 'Space') {
-        this.keys.shoot = true;
-        if (this.state === 'PLAYING' && this.canShoot) {
-          this.shootBullet();
-          this.canShoot = false;
-        }
+        this.kbKeys.shoot = true;
         e.preventDefault();
       }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown') {
-        if (this.state === 'PLAYING' && this.canHyperspace && this.ship.alive) {
-          this.triggerHyperspace();
-          this.canHyperspace = false;
-        }
+        this.kbKeys.hyperspace = true;
         e.preventDefault();
       }
       if (e.code === 'KeyP' || e.code === 'Escape') {
@@ -152,16 +145,11 @@ class AsteroidsGame {
     });
 
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'KeyW' || e.code === 'ArrowUp') this.keys.thrust = false;
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.keys.left = false;
-      if (e.code === 'KeyD' || e.code === 'ArrowRight') this.keys.right = false;
-      if (e.code === 'Space') {
-        this.keys.shoot = false;
-        this.canShoot = true;
-      }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown') {
-        this.canHyperspace = true;
-      }
+      if (e.code === 'KeyW' || e.code === 'ArrowUp') this.kbKeys.thrust = false;
+      if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.kbKeys.left = false;
+      if (e.code === 'KeyD' || e.code === 'ArrowRight') this.kbKeys.right = false;
+      if (e.code === 'Space') this.kbKeys.shoot = false;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'ArrowDown') this.kbKeys.hyperspace = false;
     });
 
     // Touch-knappar med stöd för touchcancel
@@ -192,19 +180,17 @@ class AsteroidsGame {
       });
     };
 
-    bindTouch('btn-touch-left', () => this.keys.left = true, () => this.keys.left = false);
-    bindTouch('btn-touch-right', () => this.keys.right = true, () => this.keys.right = false);
-    bindTouch('btn-touch-thrust', () => this.keys.thrust = true, () => this.keys.thrust = false);
-    bindTouch('btn-touch-fire', () => {
-      this.keys.shoot = true;
-      if (this.state === 'PLAYING') this.shootBullet();
-    }, () => {
-      this.keys.shoot = false;
-      this.canShoot = true;
+    bindTouch('btn-touch-left', () => this.touchKeys.left = true, () => this.touchKeys.left = false);
+    bindTouch('btn-touch-right', () => this.touchKeys.right = true, () => this.touchKeys.right = false);
+    bindTouch('btn-touch-thrust', () => this.touchKeys.thrust = true, () => this.touchKeys.thrust = false);
+    bindTouch('btn-touch-fire', () => this.touchKeys.shoot = true, () => this.touchKeys.shoot = false);
+    bindTouch('btn-touch-hyperspace', () => this.touchKeys.hyperspace = true, () => this.touchKeys.hyperspace = false);
+
+    // Gamepad anslutning
+    window.addEventListener('gamepadconnected', (e) => {
+      console.log('Gamepad ansluten till Asteroids:', e.gamepad.id);
+      if (window.sounds) window.sounds.ensureContext();
     });
-    bindTouch('btn-touch-hyperspace', () => {
-      if (this.state === 'PLAYING' && this.ship.alive) this.triggerHyperspace();
-    }, () => {});
 
     // Knappar i gränssnittet
     document.getElementById('btn-start').addEventListener('click', () => this.startGame());
@@ -760,15 +746,17 @@ class AsteroidsGame {
   }
 
   pollGamepad() {
+    this.gpKeys = { left: false, right: false, thrust: false, shoot: false, hyperspace: false };
     if (!navigator.getGamepads) return;
     const gamepads = navigator.getGamepads();
     if (!gamepads) return;
 
+    let anyButtonPressed = false;
+    let btnStartPressed = false;
+
     for (let i = 0; i < gamepads.length; i++) {
       const gp = gamepads[i];
       if (!gp || !gp.connected) continue;
-
-      if (window.sounds) window.sounds.ensureContext();
 
       const isPressed = (btnIndex) => {
         if (!gp.buttons || !gp.buttons[btnIndex]) return false;
@@ -776,58 +764,82 @@ class AsteroidsGame {
         return typeof b === 'object' ? b.pressed : b > 0.5;
       };
 
-      // Styrning: D-Pad eller Vänster Analogspak
-      const dpadLeft = isPressed(14) || (gp.axes && gp.axes[0] < -0.35);
-      const dpadRight = isPressed(15) || (gp.axes && gp.axes[0] > 0.35);
-      const dpadUp = isPressed(12) || (gp.axes && gp.axes[1] < -0.35) || isPressed(7); // DPad Upp, Spak Upp, RT
-      const btnHyperspace = isPressed(13) || (gp.axes && gp.axes[1] > 0.35) || isPressed(3) || isPressed(4) || isPressed(6); // Hyperspace (Y, L1, L2, Ned)
+      for (let b = 0; b < gp.buttons.length; b++) {
+        if (isPressed(b)) {
+          anyButtonPressed = true;
+          break;
+        }
+      }
+
+      // Styrning: D-Pad och Analogspak (stöd för XInput och DirectInput)
+      const ax0 = gp.axes && gp.axes[0] !== undefined ? gp.axes[0] : 0;
+      const ax1 = gp.axes && gp.axes[1] !== undefined ? gp.axes[1] : 0;
+      const ax4 = gp.axes && gp.axes[4] !== undefined ? gp.axes[4] : 0;
+      const ax5 = gp.axes && gp.axes[5] !== undefined ? gp.axes[5] : 0;
+
+      const dpadLeft = isPressed(14) || ax0 < -0.3 || ax4 < -0.3;
+      const dpadRight = isPressed(15) || ax0 > 0.3 || ax4 > 0.3;
+      const dpadThrust = isPressed(12) || ax1 < -0.3 || ax5 < -0.3 || isPressed(7); // DPad Upp, Spak Upp, RT
+      const dpadHyperspace = isPressed(13) || ax1 > 0.3 || ax5 > 0.3 || isPressed(3) || isPressed(4) || isPressed(6); // Hyperspace (Y, L1, L2, Ned)
 
       // Skjut: A (0), B (1), X (2), R1 (5)
       const btnShoot = isPressed(0) || isPressed(1) || isPressed(2) || isPressed(5);
 
-      // Startknapp (Starta spel / Pausa)
-      const btnStart = isPressed(9) || isPressed(8);
-      if (btnStart && !this.lastStartPressed) {
-        if (this.state === 'PLAYING' || this.state === 'PAUSED') {
-          this.togglePause();
-        } else if (this.state === 'START' || this.state === 'GAMEOVER') {
-          this.startGame();
-        }
+      // Startknapp
+      if (isPressed(9) || isPressed(8) || isPressed(6) || isPressed(10) || isPressed(11)) {
+        btnStartPressed = true;
       }
-      this.lastStartPressed = btnStart;
 
-      if (btnShoot && (this.state === 'START' || this.state === 'GAMEOVER')) {
+      if (dpadLeft) this.gpKeys.left = true;
+      if (dpadRight) this.gpKeys.right = true;
+      if (dpadThrust) this.gpKeys.thrust = true;
+      if (btnShoot) this.gpKeys.shoot = true;
+      if (dpadHyperspace) this.gpKeys.hyperspace = true;
+    }
+
+    if (btnStartPressed && !this.lastStartPressed) {
+      if (this.state === 'PLAYING' || this.state === 'PAUSED') {
+        this.togglePause();
+      }
+    }
+
+    if (anyButtonPressed && !this.lastAnyPressed) {
+      if (window.sounds) window.sounds.ensureContext();
+      if (this.state === 'START' || this.state === 'GAMEOVER') {
         this.startGame();
       }
-
-      // Applicera på skeppets rörelser
-      if (dpadLeft) this.keys.left = true;
-      if (dpadRight) this.keys.right = true;
-      if (dpadUp) this.keys.thrust = true;
-
-      if (btnShoot) {
-        this.keys.shoot = true;
-        if (this.state === 'PLAYING' && this.canShoot) {
-          this.shootBullet();
-          this.canShoot = false;
-        }
-      }
-
-      if (btnHyperspace) {
-        if (this.state === 'PLAYING' && this.canHyperspace && this.ship.alive) {
-          this.triggerHyperspace();
-          this.canHyperspace = false;
-        }
-      }
-      break;
     }
+
+    this.lastStartPressed = btnStartPressed;
+    this.lastAnyPressed = anyButtonPressed;
   }
 
   gameLoop(timestamp) {
     const dt = Math.min((timestamp - this.lastTime) / 1000, 0.1);
     this.lastTime = timestamp;
 
+    // 1. Polla gamepad
     this.pollGamepad();
+
+    // 2. Kombinera inmatningar
+    this.keys.left = this.kbKeys.left || this.touchKeys.left || this.gpKeys.left;
+    this.keys.right = this.kbKeys.right || this.touchKeys.right || this.gpKeys.right;
+    this.keys.thrust = this.kbKeys.thrust || this.touchKeys.thrust || this.gpKeys.thrust;
+    this.keys.shoot = this.kbKeys.shoot || this.touchKeys.shoot || this.gpKeys.shoot;
+    this.keys.hyperspace = this.kbKeys.hyperspace || this.touchKeys.hyperspace || this.gpKeys.hyperspace;
+
+    // 3. Trigga skott och hyperspace vid nertryckning (Edge trigger)
+    if (this.keys.shoot && !this.prevShoot && this.state === 'PLAYING') {
+      this.shootBullet();
+    }
+    this.prevShoot = this.keys.shoot;
+
+    if (this.keys.hyperspace && !this.prevHyperspace && this.state === 'PLAYING' && this.ship.alive) {
+      this.triggerHyperspace();
+    }
+    this.prevHyperspace = this.keys.hyperspace;
+
+    // 4. Uppdatera och rita
     this.update(dt);
     this.draw();
 
